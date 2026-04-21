@@ -1,0 +1,474 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Suivi des travaux — École La Providence</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet"/>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --blue: #1877F2; --blue-dark: #1464d2; --blue-light: #e7f0fe;
+    --red: #ef4444; --red-bg: #fef2f2;
+    --yellow: #eab308; --green: #22c55e; --green-bg: #f0fdf4;
+    --indigo: #6366f1; --orange: #f97316; --orange-bg: #fff7ed;
+    --gray-50: #f9fafb; --gray-100: #f3f4f6; --gray-200: #e5e7eb;
+    --gray-300: #d1d5db; --gray-400: #9ca3af; --gray-500: #6b7280;
+    --gray-700: #374151; --gray-900: #111827;
+    --radius-sm: 6px; --radius-md: 10px; --radius-lg: 14px; --radius-xl: 20px;
+    --shadow-sm: 0 1px 3px rgba(0,0,0,0.06), 0 1px 2px rgba(0,0,0,0.04);
+    --shadow-md: 0 4px 16px rgba(0,0,0,0.10);
+    --font: 'DM Sans', sans-serif;
+  }
+  body { font-family: var(--font); background: var(--gray-50); color: var(--gray-900); min-height: 100vh; padding: 24px; }
+
+  .header { background: white; border-radius: var(--radius-xl); border: 1px solid var(--gray-200); padding: 20px 28px; margin-bottom: 20px; display: flex; align-items: center; justify-content: space-between; box-shadow: var(--shadow-sm); }
+  .header-left { display: flex; align-items: center; gap: 16px; }
+  .fb-logo { width: 46px; height: 46px; border-radius: 50%; background: var(--blue); display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+  .fb-logo svg { width: 26px; height: 26px; fill: white; }
+  .header-text h1 { font-size: 18px; font-weight: 600; color: var(--gray-900); }
+  .header-text p { font-size: 13px; color: var(--gray-500); margin-top: 1px; }
+  .header-date { font-size: 13px; color: var(--gray-400); font-family: 'DM Mono', monospace; }
+
+  .stats-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; margin-bottom: 20px; }
+  .stat-card { background: white; border-radius: var(--radius-lg); border: 1px solid var(--gray-200); padding: 14px 16px; box-shadow: var(--shadow-sm); display: flex; align-items: center; gap: 12px; }
+  .stat-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+  .stat-num { font-size: 22px; font-weight: 600; line-height: 1; }
+  .stat-lbl { font-size: 11px; color: var(--gray-500); margin-top: 3px; line-height: 1.3; }
+
+  .form-card { background: white; border-radius: var(--radius-xl); border: 1px solid var(--gray-200); padding: 22px 28px; margin-bottom: 20px; box-shadow: var(--shadow-sm); }
+  .form-card-title { font-size: 14px; font-weight: 600; color: var(--gray-700); margin-bottom: 16px; display: flex; align-items: center; gap: 8px; }
+  .form-card-title span { width: 24px; height: 24px; background: var(--blue-light); border-radius: 6px; display: flex; align-items: center; justify-content: center; font-size: 14px; }
+  .form-row { display: grid; grid-template-columns: 2fr 1.4fr 1fr 1fr 1.4fr auto; gap: 12px; align-items: end; }
+  .fg { display: flex; flex-direction: column; gap: 6px; position: relative; }
+  .fg label { font-size: 11px; font-weight: 600; color: var(--gray-500); letter-spacing: 0.05em; text-transform: uppercase; }
+  .fg input, .fg select { font-family: var(--font); font-size: 13px; padding: 9px 12px; border-radius: var(--radius-md); border: 1px solid var(--gray-300); background: var(--gray-50); color: var(--gray-900); outline: none; transition: border-color 0.15s, box-shadow 0.15s; width: 100%; }
+  .fg input:focus, .fg select:focus { border-color: var(--blue); background: white; box-shadow: 0 0 0 3px rgba(24,119,242,0.1); }
+  .fg select { cursor: pointer; }
+
+  .ac-list { position: absolute; top: calc(100% + 3px); left: 0; right: 0; z-index: 500; background: white; border: 1px solid var(--gray-200); border-radius: var(--radius-md); box-shadow: var(--shadow-md); max-height: 200px; overflow-y: auto; display: none; }
+  .ac-list.open { display: block; }
+  .ac-item { padding: 9px 12px; font-size: 13px; color: var(--gray-700); cursor: pointer; border-bottom: 1px solid var(--gray-100); }
+  .ac-item:last-child { border-bottom: none; }
+  .ac-item:hover, .ac-item.active { background: var(--blue-light); color: var(--blue-dark); }
+  .ac-match { font-weight: 600; color: var(--blue); }
+
+  .btn-add { font-family: var(--font); font-size: 13px; font-weight: 600; padding: 9px 20px; background: var(--blue); color: white; border: none; border-radius: var(--radius-md); cursor: pointer; white-space: nowrap; transition: background 0.15s, transform 0.1s; height: 38px; }
+  .btn-add:hover { background: var(--blue-dark); }
+  .btn-add:active { transform: scale(0.97); }
+
+  .table-card { background: white; border-radius: var(--radius-xl); border: 1px solid var(--gray-200); box-shadow: var(--shadow-sm); overflow: hidden; }
+  .table-topbar { padding: 16px 24px; border-bottom: 1px solid var(--gray-200); display: flex; align-items: center; justify-content: space-between; }
+  .table-topbar-title { font-size: 14px; font-weight: 600; color: var(--gray-900); }
+  .count-badge { font-size: 12px; font-weight: 500; color: var(--gray-500); background: var(--gray-100); padding: 3px 12px; border-radius: 20px; border: 1px solid var(--gray-200); }
+  table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+  col.c1{width:25%} col.c2{width:20%} col.c3{width:14%} col.c4{width:14%} col.c5{width:20%} col.c6{width:7%}
+  thead th { font-size: 11px; font-weight: 600; color: var(--gray-500); text-transform: uppercase; letter-spacing: 0.05em; padding: 10px 20px; background: var(--gray-50); border-bottom: 1px solid var(--gray-200); text-align: left; }
+  thead th.sortable { cursor: pointer; user-select: none; }
+  thead th.sortable:hover { color: var(--blue); background: #f0f5ff; }
+  thead th.sorted { color: var(--blue); }
+  .sort-arrow { margin-left: 4px; font-size: 10px; opacity: 0.7; }
+  tbody tr:hover td { background: #fafbff; }
+  tbody td { padding: 13px 20px; font-size: 13px; border-bottom: 1px solid var(--gray-100); vertical-align: middle; }
+  tbody tr:last-child td { border-bottom: none; }
+  .td-title { font-weight: 500; color: var(--gray-900); }
+  .td-secondary { color: var(--gray-500); }
+
+  .status-sel { font-family: var(--font); font-size: 12px; font-weight: 600; padding: 5px 10px; border-radius: 20px; border: none; cursor: pointer; outline: none; appearance: none; -webkit-appearance: none; width: 100%; }
+  .s0 { background: var(--red); color: white; }
+  .s1 { background: var(--yellow); color: #422006; }
+  .s2 { background: var(--green); color: white; }
+  .s3 { background: var(--indigo); color: white; }
+  .s4 { background: var(--orange); color: white; }
+
+  .ech { font-size: 11px; font-weight: 500; padding: 3px 9px; border-radius: 20px; }
+  .ech-late { background: var(--red-bg); color: #b91c1c; }
+  .ech-soon { background: var(--orange-bg); color: #c2410c; }
+  .ech-ok { background: var(--green-bg); color: #15803d; }
+
+  .btn-del { font-family: var(--font); font-size: 12px; color: var(--gray-400); background: none; border: 1px solid var(--gray-200); border-radius: var(--radius-sm); padding: 5px 10px; cursor: pointer; transition: all 0.15s; }
+  .btn-del:hover { background: var(--red-bg); color: #b91c1c; border-color: #fca5a5; }
+
+  .empty-state { text-align: center; padding: 56px 20px; color: var(--gray-400); font-size: 14px; }
+  .empty-icon { font-size: 36px; margin-bottom: 12px; }
+
+  .io-bar { display: flex; gap: 10px; align-items: center; }
+  .btn-io { font-family: var(--font); font-size: 12px; font-weight: 600; padding: 7px 14px; border-radius: var(--radius-md); cursor: pointer; white-space: nowrap; transition: all 0.15s; }
+  .btn-export { background: #f0fdf4; color: #15803d; border: 1px solid #bbf7d0; }
+  .btn-export:hover { background: #dcfce7; }
+  .btn-import { background: var(--blue-light); color: var(--blue-dark); border: 1px solid #bfdbfe; }
+  .btn-import:hover { background: #dbeafe; }
+  #import-input { display: none; }
+
+  #toast { position: fixed; bottom: 24px; right: 24px; background: var(--gray-900); color: white; font-size: 13px; font-weight: 500; padding: 10px 18px; border-radius: var(--radius-md); box-shadow: var(--shadow-md); opacity: 0; transform: translateY(8px); transition: opacity 0.2s, transform 0.2s; pointer-events: none; z-index: 999; }
+  #toast.show { opacity: 1; transform: translateY(0); }
+
+  #confirm-banner { display: none; position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%); background: white; border: 1px solid var(--gray-200); border-radius: var(--radius-lg); box-shadow: var(--shadow-md); padding: 16px 20px; z-index: 1000; align-items: center; gap: 16px; max-width: 520px; width: 90%; }
+  #confirm-banner.show { display: flex; }
+
+  @media (max-width: 900px) {
+    body { padding: 12px; }
+    .form-row { grid-template-columns: 1fr 1fr; }
+    .stats-grid { grid-template-columns: repeat(3, 1fr); }
+  }
+</style>
+</head>
+<body>
+
+<div id="toast"></div>
+<div id="confirm-banner">
+  <span id="confirm-msg" style="font-size:13px;color:#374151;flex:1;line-height:1.5;"></span>
+  <div style="display:flex;gap:8px;flex-shrink:0;">
+    <button id="confirm-cancel" style="font-family:inherit;font-size:12px;font-weight:600;padding:7px 14px;border-radius:10px;border:1px solid #e5e7eb;background:white;color:#6b7280;cursor:pointer;">Annuler</button>
+    <button id="confirm-ok" style="font-family:inherit;font-size:12px;font-weight:600;padding:7px 14px;border-radius:10px;border:none;background:#1877F2;color:white;cursor:pointer;">Confirmer</button>
+  </div>
+</div>
+
+<div class="header">
+  <div class="header-left">
+    <div class="fb-logo">
+      <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+        <path d="M24 12.073C24 5.406 18.627 0 12 0S0 5.406 0 12.073C0 18.1 4.388 23.094 10.125 24v-8.437H7.078v-3.49h3.047V9.41c0-3.025 1.792-4.697 4.533-4.697 1.312 0 2.686.236 2.686.236v2.971h-1.513c-1.491 0-1.956.93-1.956 1.886v2.267h3.328l-.532 3.49h-2.796V24C19.612 23.094 24 18.1 24 12.073z"/>
+      </svg>
+    </div>
+    <div class="header-text">
+      <h1>Suivi des travaux collaboratifs</h1>
+      <p>École La Providence — Tableau de bord de gestion</p>
+    </div>
+  </div>
+  <div class="header-date" id="current-date"></div>
+</div>
+
+<div class="stats-grid" id="stats-grid"></div>
+
+<div class="form-card">
+  <div class="form-card-title"><span>+</span> Ajouter un travail</div>
+  <div class="form-row">
+    <div class="fg">
+      <label>Intitulé du travail</label>
+      <input type="text" id="f-titre" placeholder="Ex : Compte-rendu de réunion" autocomplete="off" />
+      <div class="ac-list" id="ac-titre"></div>
+    </div>
+    <div class="fg">
+      <label>Groupe Facebook</label>
+      <input type="text" id="f-groupe" placeholder="Ex : Groupe Terminale A" autocomplete="off" />
+      <div class="ac-list" id="ac-groupe"></div>
+    </div>
+    <div class="fg">
+      <label>Correcteur</label>
+      <input type="text" id="f-correcteur" placeholder="Nom" autocomplete="off" />
+      <div class="ac-list" id="ac-correcteur"></div>
+    </div>
+    <div class="fg">
+      <label>Échéance</label>
+      <input type="date" id="f-echeance" />
+    </div>
+    <div class="fg">
+      <label>Statut</label>
+      <select id="f-status">
+        <option value="0">🔴 Non commencé</option>
+        <option value="1">🟡 Envoyé</option>
+        <option value="2">🟢 Accepté</option>
+        <option value="3">🔵 Lien partagé</option>
+        <option value="4">🟠 Correction à réaliser</option>
+      </select>
+    </div>
+    <button class="btn-add" onclick="addWork()">+ Ajouter</button>
+  </div>
+</div>
+
+<div class="table-card">
+  <div class="table-topbar">
+    <div style="display:flex;align-items:center;gap:12px;">
+      <span class="table-topbar-title">Liste des travaux</span>
+      <span class="count-badge" id="count-badge">0 travail</span>
+    </div>
+    <div class="io-bar">
+      <button class="btn-io btn-export" onclick="exportJSON()">&#8595; Exporter JSON</button>
+      <button class="btn-io btn-import" onclick="document.getElementById('import-input').click()">&#8593; Importer JSON</button>
+      <input type="file" id="import-input" accept=".json" onchange="importJSON(event)" />
+    </div>
+  </div>
+  <div id="table-area"></div>
+</div>
+
+<script>
+const STATUSES = [
+  { label: "Non commencé", cls: "s0", color: "#ef4444" },
+  { label: "Envoyé",        cls: "s1", color: "#eab308" },
+  { label: "Accepté",       cls: "s2", color: "#22c55e" },
+  { label: "Lien partagé",  cls: "s3", color: "#6366f1" },
+  { label: "Correction à réaliser", cls: "s4", color: "#f97316" }
+];
+
+let works = JSON.parse(localStorage.getItem("lp_works") || "[]");
+let nextId = JSON.parse(localStorage.getItem("lp_nextId") || "1");
+let sortField = "echeance";
+let sortDir = 1;
+
+function getSorted() {
+  return [...works].sort((a, b) => {
+    let va = a[sortField] ?? "";
+    let vb = b[sortField] ?? "";
+    if (sortField === "echeance") return sortDir * (va < vb ? -1 : va > vb ? 1 : 0);
+    if (sortField === "status")   return sortDir * (a.status - b.status);
+    return sortDir * String(va).localeCompare(String(vb), "fr");
+  });
+}
+
+function setSort(field) {
+  if (sortField === field) sortDir *= -1;
+  else { sortField = field; sortDir = 1; }
+  render();
+}
+
+function save() {
+  localStorage.setItem("lp_works", JSON.stringify(works));
+  localStorage.setItem("lp_nextId", JSON.stringify(nextId));
+}
+
+function toast(msg) {
+  const t = document.getElementById("toast");
+  t.textContent = msg; t.classList.add("show");
+  setTimeout(() => t.classList.remove("show"), 2400);
+}
+
+/* ── AUTOCOMPLETE ── */
+function getUnique(field) {
+  return [...new Set(works.map(w => w[field]).filter(Boolean))].sort((a,b) => a.localeCompare(b, 'fr'));
+}
+
+function highlightMatch(text, query) {
+  if (!query.trim()) return text;
+  const i = text.toLowerCase().indexOf(query.toLowerCase());
+  if (i === -1) return text;
+  return text.slice(0, i) +
+    '<span class="ac-match">' + text.slice(i, i + query.length) + '</span>' +
+    text.slice(i + query.length);
+}
+
+function setupAC(inputId, listId, field) {
+  const input = document.getElementById(inputId);
+  const list  = document.getElementById(listId);
+  let activeIdx = -1;
+
+  function openList() {
+    const val = input.value;
+    const all = getUnique(field);
+    const matches = val.trim() === ''
+      ? all
+      : all.filter(v => v.toLowerCase().includes(val.toLowerCase()));
+
+    if (matches.length === 0) { list.classList.remove("open"); return; }
+    activeIdx = -1;
+    list.innerHTML = matches.map(m =>
+      `<div class="ac-item" data-val="${m.replace(/"/g,'&quot;')}">${highlightMatch(m, val)}</div>`
+    ).join('');
+    list.classList.add("open");
+
+    list.querySelectorAll(".ac-item").forEach(item => {
+      item.addEventListener("mousedown", e => {
+        e.preventDefault();
+        input.value = item.dataset.val;
+        list.classList.remove("open");
+        input.focus();
+      });
+    });
+  }
+
+  input.addEventListener("input", openList);
+  input.addEventListener("focus", openList);
+
+  input.addEventListener("keydown", e => {
+    const items = list.querySelectorAll(".ac-item");
+    if (!list.classList.contains("open") || items.length === 0) return;
+    if (e.key === "ArrowDown") {
+      e.preventDefault();
+      activeIdx = Math.min(activeIdx + 1, items.length - 1);
+      items.forEach((el, i) => el.classList.toggle("active", i === activeIdx));
+      if (activeIdx >= 0) items[activeIdx].scrollIntoView({ block: "nearest" });
+    } else if (e.key === "ArrowUp") {
+      e.preventDefault();
+      activeIdx = Math.max(activeIdx - 1, 0);
+      items.forEach((el, i) => el.classList.toggle("active", i === activeIdx));
+      if (activeIdx >= 0) items[activeIdx].scrollIntoView({ block: "nearest" });
+    } else if ((e.key === "Enter" || e.key === "Tab") && activeIdx >= 0) {
+      e.preventDefault();
+      input.value = items[activeIdx].dataset.val;
+      list.classList.remove("open");
+      activeIdx = -1;
+    } else if (e.key === "Escape") {
+      list.classList.remove("open");
+    }
+  });
+
+  document.addEventListener("click", e => {
+    if (!input.contains(e.target) && !list.contains(e.target)) {
+      list.classList.remove("open");
+    }
+  });
+}
+
+setupAC("f-titre",      "ac-titre",      "titre");
+setupAC("f-groupe",     "ac-groupe",     "groupe");
+setupAC("f-correcteur", "ac-correcteur", "correcteur");
+
+/* ── CRUD ── */
+function addWork() {
+  const titre      = document.getElementById("f-titre").value.trim();
+  const groupe     = document.getElementById("f-groupe").value.trim();
+  const correcteur = document.getElementById("f-correcteur").value.trim();
+  const echeance   = document.getElementById("f-echeance").value;
+  const status     = parseInt(document.getElementById("f-status").value);
+  if (!titre || !groupe || !correcteur || !echeance) { toast("Veuillez remplir tous les champs."); return; }
+  works.push({ id: nextId++, titre, groupe, correcteur, echeance, status });
+  ["f-titre","f-groupe","f-correcteur","f-echeance"].forEach(id => document.getElementById(id).value = "");
+  document.getElementById("f-status").value = "0";
+  save(); render();
+  toast("Travail ajouté ✓");
+}
+
+function deleteWork(id) {
+  showConfirm("Supprimer ce travail définitivement ?", () => {
+    works = works.filter(w => w.id !== id);
+    save(); render(); toast("Travail supprimé.");
+  });
+}
+
+function changeStatus(id, val) {
+  const w = works.find(w => w.id === id);
+  if (w) { w.status = parseInt(val); save(); render(); }
+}
+
+/* ── RENDER ── */
+function echeanceBadge(dateStr) {
+  const today = new Date(); today.setHours(0,0,0,0);
+  const d = new Date(dateStr);
+  const diff = Math.round((d - today) / 86400000);
+  const fmt = d.toLocaleDateString("fr-FR", { day: "2-digit", month: "short", year: "numeric" });
+  if (diff < 0)  return `<span class="ech ech-late">${fmt} · dépassée</span>`;
+  if (diff <= 3) return `<span class="ech ech-soon">${fmt} · J-${diff}</span>`;
+  return `<span class="ech ech-ok">${fmt}</span>`;
+}
+
+function renderThead() {
+  const cols = [
+    { label: "Intitulé",       field: "titre" },
+    { label: "Groupe Facebook", field: "groupe" },
+    { label: "Correcteur",     field: "correcteur" },
+    { label: "Échéance",       field: "echeance" },
+    { label: "Statut",         field: "status" },
+    { label: "",               field: null }
+  ];
+  const th = document.getElementById("th-row");
+  if (!th) return;
+  th.innerHTML = "<tr>" + cols.map(c => {
+    if (!c.field) return "<th></th>";
+    const active = sortField === c.field;
+    const arrow = active ? (sortDir === 1 ? " ↑" : " ↓") : " ↕";
+    return `<th class="sortable${active ? " sorted" : ""}" onclick="setSort('${c.field}')">${c.label}<span class="sort-arrow">${arrow}</span></th>`;
+  }).join("") + "</tr>";
+}
+
+function renderStats() {
+  const labels = ["Non commencé","Envoyé","Accepté","Lien partagé","À corriger"];
+  document.getElementById("stats-grid").innerHTML = STATUSES.map((s, i) => {
+    const c = works.filter(w => w.status === i).length;
+    return `<div class="stat-card">
+      <div class="stat-dot" style="background:${s.color}"></div>
+      <div style="flex:1;min-width:0;">
+        <div class="stat-num" style="color:${s.color}">${c}</div>
+        <div class="stat-lbl">${labels[i]}</div>
+      </div>
+    </div>`;
+  }).join("");
+}
+
+function render() {
+  const n = works.length;
+  document.getElementById("count-badge").textContent = n + (n <= 1 ? " travail" : " travaux");
+  renderStats();
+  renderThead();
+  const area = document.getElementById("table-area");
+  if (n === 0) {
+    area.innerHTML = `<div class="empty-state"><div class="empty-icon">📋</div><p>Aucun travail enregistré.<br>Ajoutez votre premier travail via le formulaire ci-dessus.</p></div>`;
+    return;
+  }
+  const sorted = getSorted();
+  const rows = sorted.map(w => {
+    const s = STATUSES[w.status];
+    const opts = STATUSES.map((st, i) =>
+      `<option value="${i}"${i === w.status ? " selected" : ""}>${st.label}</option>`
+    ).join("");
+    return `<tr>
+      <td class="td-title">${w.titre}</td>
+      <td class="td-secondary">${w.groupe}</td>
+      <td>${w.correcteur}</td>
+      <td>${echeanceBadge(w.echeance)}</td>
+      <td><select class="status-sel ${s.cls}" onchange="changeStatus(${w.id},this.value)">${opts}</select></td>
+      <td><button class="btn-del" onclick="deleteWork(${w.id})">✕</button></td>
+    </tr>`;
+  }).join("");
+  area.innerHTML = `<table>
+    <colgroup><col class="c1"><col class="c2"><col class="c3"><col class="c4"><col class="c5"><col class="c6"></colgroup>
+    <thead id="th-row"></thead>
+    <tbody>${rows}</tbody>
+  </table>`;
+}
+
+/* ── EXPORT / IMPORT ── */
+function exportJSON() {
+  if (works.length === 0) { toast("Aucun travail à exporter."); return; }
+  const blob = new Blob([JSON.stringify({ works, nextId }, null, 2)], { type: "application/json" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url; a.download = "travaux_providence_" + new Date().toISOString().slice(0,10) + ".json";
+  a.click(); URL.revokeObjectURL(url);
+  toast("Fichier JSON exporté ✓");
+}
+
+function importJSON(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = function(e) {
+    try {
+      const parsed = JSON.parse(e.target.result);
+      if (!Array.isArray(parsed.works)) throw new Error();
+      const n = parsed.works.length;
+      showConfirm(
+        "Importer " + n + " travail" + (n > 1 ? "s" : "") + " depuis ce fichier ? Les données actuelles seront remplacées.",
+        function() {
+          works = parsed.works;
+          nextId = parsed.nextId || (works.length ? Math.max(...works.map(w => w.id)) + 1 : 1);
+          save(); render();
+          toast(n + " travaux importés ✓");
+        }
+      );
+    } catch(err) {
+      toast("Fichier invalide — vérifiez le format JSON.");
+    }
+    event.target.value = "";
+  };
+  reader.readAsText(file);
+}
+
+/* ── CONFIRM ── */
+function showConfirm(message, onOk) {
+  const banner = document.getElementById("confirm-banner");
+  document.getElementById("confirm-msg").textContent = message;
+  banner.classList.add("show");
+  document.getElementById("confirm-ok").onclick = () => { hideConfirm(); onOk(); };
+  document.getElementById("confirm-cancel").onclick = hideConfirm;
+}
+function hideConfirm() {
+  document.getElementById("confirm-banner").classList.remove("show");
+}
+
+/* ── INIT ── */
+document.getElementById("current-date").textContent =
+  new Date().toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
+render();
+</script>
+</body>
+</html>
